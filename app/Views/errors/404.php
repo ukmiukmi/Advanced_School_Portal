@@ -1,0 +1,1 @@
+<?php ob_start(); ?><section class="panel"><h1>404</h1><p>Request could not be completed securely.</p><a href="/login">Return to login</a></section><?php $content=ob_get_clean(); require base_path('app/Views/layouts/app.php'); ?>
