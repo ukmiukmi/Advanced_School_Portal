@@ -1,0 +1,6 @@
+INSERT INTO permissions (slug, description) VALUES ('school.manage','Manage schools'),('user.manage','Manage users'),('settings.manage','Manage settings'),('student.view','View tenant students'),('audit.view','View audit logs');
+INSERT INTO roles (school_id,name,slug,description,is_system) VALUES (NULL,'Super Admin','super_admin','Platform-wide administrator',1),(NULL,'School Admin','school_admin','Tenant administrator',1),(NULL,'Teacher','teacher','Assigned teacher',1),(NULL,'Parent','parent','Linked guardian',1),(NULL,'Student','student','Student portal user',1);
+INSERT INTO role_permissions (role_id, permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.slug='super_admin';
+INSERT INTO role_permissions (role_id, permission_id) SELECT r.id,p.id FROM roles r JOIN permissions p ON p.slug IN ('settings.manage','student.view') WHERE r.slug='school_admin';
+INSERT INTO system_settings (setting_key, setting_value, is_secret) VALUES ('technology_company_name', JSON_QUOTE('UkmiTech'), 0),('technology_company_logo', NULL, 0),('default_currency', JSON_QUOTE('NGN'), 0);
+-- Create initial super admin after replacing the hash with password_hash('change-me', PASSWORD_DEFAULT).

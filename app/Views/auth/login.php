@@ -1,0 +1,3 @@
+<?php use App\Core\Csrf; ob_start(); ?>
+<section class="auth-card"><h1><?= e(config('app.name')) ?></h1><p>Secure multi-school SaaS portal</p><?php if(!empty($_SESSION['_flash']['error'])): ?><div class="alert"><?= e($_SESSION['_flash']['error']) ?></div><?php endif; ?><form method="post" action="/login"><?= Csrf::field() ?><label>Email<input type="email" name="email" value="<?= e(old('email')) ?>" required autocomplete="email"></label><label>Password<input type="password" name="password" required autocomplete="current-password"></label><button type="submit">Sign in securely</button></form></section>
+<?php $content=ob_get_clean(); require base_path('app/Views/layouts/app.php'); ?>

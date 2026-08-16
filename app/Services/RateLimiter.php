@@ -1,0 +1,3 @@
+<?php
+namespace App\Services;
+final class RateLimiter { public static function tooMany(string $key,int $max,int $decay): bool { $bucket=$_SESSION['_rate'][$key] ?? ['count'=>0,'until'=>time()+$decay]; if(time()>$bucket['until']) $bucket=['count'=>0,'until'=>time()+$decay]; $_SESSION['_rate'][$key]=$bucket; return $bucket['count'] >= $max; } public static function hit(string $key,int $decay): void { $bucket=$_SESSION['_rate'][$key] ?? ['count'=>0,'until'=>time()+$decay]; if(time()>$bucket['until']) $bucket=['count'=>0,'until'=>time()+$decay]; $bucket['count']++; $_SESSION['_rate'][$key]=$bucket; } }

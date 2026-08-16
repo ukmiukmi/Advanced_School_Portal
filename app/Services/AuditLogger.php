@@ -1,0 +1,4 @@
+<?php
+namespace App\Services;
+use PDO;
+final class AuditLogger { public function __construct(private PDO $pdo) {} public function log(?int $userId, ?int $schoolId, string $action, string $entity, ?int $entityId, mixed $old, mixed $new, string $ip, string $ua): void { $stmt=$this->pdo->prepare('INSERT INTO audit_logs (user_id, school_id, action, entity_type, entity_id, old_values, new_values, ip_address, user_agent, created_at) VALUES (:user_id,:school_id,:action,:entity_type,:entity_id,:old_values,:new_values,:ip_address,:user_agent,NOW())'); $stmt->execute(['user_id'=>$userId,'school_id'=>$schoolId,'action'=>$action,'entity_type'=>$entity,'entity_id'=>$entityId,'old_values'=>$old?json_encode($old):null,'new_values'=>$new?json_encode($new):null,'ip_address'=>$ip,'user_agent'=>substr($ua,0,500)]); } }
