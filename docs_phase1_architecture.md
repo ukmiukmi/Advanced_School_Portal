@@ -1,22 +1,31 @@
 # Advanced School Portal Architecture - Phase 1
 
 ## System Architecture
-The application uses a vanilla PHP front-controller in `public/index.php`. Requests are routed through `routes/web.php` into controllers, which call repositories and services. Views stay in `app/Views`, configuration stays outside the public web root in `config`, and state-changing requests use CSRF tokens.
+The application is a vanilla PHP 8.2+ SaaS foundation using `public/index.php` as the only public front controller. Routes in `routes/web.php` dispatch to controllers, controllers call services and repositories, views are isolated under `app/Views`, and configuration lives outside the web root in `config` and environment variables.
+
+## Folder Structure
+- `app/Core`: bootstrap-level primitives such as routing, PDO database access, session security, authentication, authorization, CSRF, tenant helpers and view rendering.
+- `app/Controllers`: request handlers.
+- `app/Repositories`: SQL access using PDO prepared statements.
+- `app/Services`: business/security services such as auditing and throttling.
+- `database/migrations`: ordered MySQL schema files.
+- `database/seeders`: deterministic seed data for roles, permissions and global settings.
+- `public`: web root only; sensitive configuration is not stored here.
 
 ## ERD Description
-Core Phase 1 entities are `schools`, `users`, `roles`, `permissions`, `role_permissions`, `school_settings`, `system_settings`, and `audit_logs`. `users.school_id` is nullable only for platform users. Every school-owned table introduced in later phases must include `school_id`, indexed with common filters, and foreign-keyed to `schools.id`.
+Phase 1 establishes `schools` as the tenant root. `users` may either belong to a school through `users.school_id` or be platform-level users when `school_id` is `NULL`. `roles`, `permissions` and `role_permissions` implement RBAC. `school_settings` stores tenant settings, `system_settings` stores platform settings, `password_resets` supports secure reset tokens, and `audit_logs` records security-relevant actions.
 
 ## Authentication Architecture
-Authentication uses email/password credentials, `password_verify`, strict PHP sessions, session ID regeneration after login, HttpOnly/SameSite cookies, account status checks, login rate limiting, and audit logging for successful and failed login attempts.
+Authentication uses email/password login, `password_verify`, active-user checks, soft-delete checks, school suspension checks, strict PHP session cookies, session ID regeneration, session timeout, login throttling, logout destruction, and audit events for failed login, login and logout.
 
 ## RBAC Architecture
-RBAC is centralized in `App\Core\Authorization`. Roles receive permissions through `role_permissions`. Super Admin bypasses tenant restrictions intentionally; all other roles must pass explicit permission checks such as `student.view` or `settings.manage`.
+RBAC is centralized in `App\Core\Authorization`. Super Admin is the only platform-wide bypass role. Other users must hold explicit permissions through `role_permissions`, and tenant custom roles can be constrained with `roles.school_id`.
 
 ## Multi-Tenant Architecture
-Tenant identity is always read from the server-side authenticated session via `App\Core\Auth::schoolId()`. `App\Core\Tenant` provides SQL scoping helpers so repositories can add `school_id = :tenant_school_id` rather than trusting browser-supplied school IDs.
+Tenant identity is loaded only from the authenticated server-side session. Repositories for school-owned data must call `App\Core\Tenant::scopeSql()` and `App\Core\Tenant::bind()` so queries include `school_id = :tenant_school_id`. Browser-supplied school IDs are never authoritative.
 
 ## Security Architecture
-Security controls include PDO prepared statements, centralized output escaping, CSRF verification, strict session configuration, login throttling, soft-delete columns for core identities, secure configuration through environment values, friendly error pages, and audit logging.
+Phase 1 includes PDO prepared statements, centralized HTML escaping, CSRF tokens for state-changing requests, strict session settings, login rate limiting, school-status enforcement at login, friendly error pages, environment-based configuration and audit logging. Later phases must preserve the same pattern for PIN use, payments, results and uploads.
 
 ## Development Roadmap
 1. Phase 1: database foundation, config, auth, sessions, RBAC, tenant architecture.
@@ -32,4 +41,4 @@ Security controls include PDO prepared statements, centralized output escaping, 
 11. Phase 11: security audit, performance optimization, test coverage, deployment docs.
 
 ## Phase 1 Functional State
-Phase 1 boots a secure PHP app, displays a login page, verifies credentials against the database, creates a tenant-aware session, exposes a minimal role-aware dashboard, supports logout, and provides the core schema and seed data for the next phase.
+Phase 1 boots a secure PHP app, renders a login screen, authenticates database users, creates a tenant-aware session, supports centralized authorization checks, provides tenant SQL helpers, renders a minimal dashboard and logs out securely.
